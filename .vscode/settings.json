@@ -1,0 +1,11 @@
+{
+    "sqltools.connections": [
+        {
+            "previewLimit": 50,
+            "driver": "SQLite",
+            "name": "lessa",
+            "group": "lessa",
+            "database": "${workspaceFolder:securemsg}/src/data/securemsg.db"
+        }
+    ]
+}

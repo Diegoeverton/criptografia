@@ -1,0 +1,13 @@
+
+
+criar um enviroment, ativa e instala as dependencias
+python -m venv .venv
+source .venv/bin/activate    # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+entrar na pasta src e executar o comando
+cd src
+uvicorn securemsg.api.main:app --host 0.0.0.0 --port 8000 - dessas forma vai instanciar a WebIU e as API
+
+link: http://localhost:8000/webui/
+link do swager: http://localhost:8000/docs#/

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>securemsg — WebUI mínima</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:2rem;max-width:900px}
+    h1{margin:0 0 1rem 0}
+    fieldset{margin:1rem 0;padding:1rem}
+    input,button,textarea{padding:.5rem;margin:.25rem 0;width:100%;max-width:100%}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    pre{background:#111;color:#eee;padding:1rem;overflow:auto}
+    small{color:#666}
+  </style>
+</head>
+<body>
+  <h1>securemsg — WebUI mínima</h1>
+  <p><small>Endpoints da API: <code>/users</code>, <code>/messages/send</code>, <code>/messages/inbox/&lt;user&gt;</code>, <code>/messages/&lt;id&gt;/read</code></small></p>
+
+  <fieldset>
+    <legend>1) Criar usuário</legend>
+    <div class="row">
+      <div>
+        <label>Nome do usuário</label>
+        <input id="u_name" placeholder="Alice" />
+        <button onclick="createUser()">Criar</button>
+      </div>
+      <div>
+        <pre id="u_out"></pre>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>2) Enviar mensagem (híbrida + assinatura)</legend>
+    <div class="row">
+      <div>
+        <label>De</label><input id="m_from" placeholder="Alice"/>
+        <label>Para</label><input id="m_to" placeholder="Bob"/>
+        <label>Mensagem</label><textarea id="m_text" rows="4" placeholder="Segredo: 42."></textarea>
+        <button onclick="sendMsg()">Enviar</button>
+      </div>
+      <div><pre id="m_out"></pre></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>3) Inbox</legend>
+    <div class="row">
+      <div>
+        <label>Usuário</label><input id="i_user" placeholder="Bob"/>
+        <button onclick="inbox()">Listar</button>
+      </div>
+      <div><pre id="i_out"></pre></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>4) Ler mensagem</legend>
+    <div class="row">
+      <div>
+        <label>Usuário (destinatário)</label><input id="r_user" placeholder="Bob"/>
+        <label>ID da mensagem</label><input id="r_id" placeholder="1"/>
+        <button onclick="readMsg()">Ler</button>
+      </div>
+      <div><pre id="r_out"></pre></div>
+    </div>
+  </fieldset>
+
+<script>
+const API = (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API)
+  ? process.env.NEXT_PUBLIC_API
+  : "http://localhost:8000";
+
+async function createUser(){
+  const name = document.getElementById('u_name').value.trim();
+  if (!name) return alert("Informe o nome do usuário.");
+  try {
+    const resp = await fetch(`${API}/users`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.detail || 'Falha ao criar usuário');
+    document.getElementById('u_out').textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    document.getElementById('u_out').textContent = `Erro: ${err.message}`;
+  }
+}
+
+async function sendMsg(){
+  const sender    = document.getElementById('m_from').value.trim();
+  const recipient = document.getElementById('m_to').value.trim();
+  const message   = document.getElementById('m_text').value;
+  if (!sender || !recipient || !message) return alert("Preencha todos os campos.");
+  try {
+    const resp = await fetch(`${API}/messages/send`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sender, recipient, message })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.detail || 'Falha ao enviar mensagem');
+    document.getElementById('m_out').textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    document.getElementById('m_out').textContent = `Erro: ${err.message}`;
+  }
+}
+
+async function inbox(){
+  const user = document.getElementById('i_user').value.trim();
+  if (!user) return alert("Informe o usuário.");
+  try {
+    const resp = await fetch(`${API}/messages/inbox/${encodeURIComponent(user)}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.detail || 'Falha ao obter inbox');
+    document.getElementById('i_out').textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    document.getElementById('i_out').textContent = `Erro: ${err.message}`;
+  }
+}
+
+async function readMsg(){
+  const user = document.getElementById('r_user').value.trim();
+  const mid  = document.getElementById('r_id').value.trim();
+  if (!user || !mid) return alert("Informe usuário e ID da mensagem.");
+  try {
+    const resp = await fetch(`${API}/messages/${encodeURIComponent(mid)}/read`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.detail || 'Falha ao ler mensagem');
+    document.getElementById('r_out').textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    document.getElementById('r_out').textContent = `Erro: ${err.message}`;
+  }
+}
+</script>
+
+</body>
+</html>
